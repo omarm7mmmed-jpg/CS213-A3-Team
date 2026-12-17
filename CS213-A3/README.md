@@ -1,6 +1,6 @@
 # CS213 - Assignment 3: Board Games Collection
 
-An Object-Oriented C++ console application implementing two Tic-Tac-Toe variants built on top of `BoardGame_Framework.h` with a unified main menu.
+An Object-Oriented C++ console application implementing five board games built on top of `BoardGame_Framework.h` with a unified main menu.
 
 ## Included Games
 
@@ -12,16 +12,35 @@ An Object-Oriented C++ console application implementing two Tic-Tac-Toe variants
 ### 2. Infinity Tic-Tac-Toe (#11)
 * **Board:** $3 \times 3$ grid where players alternate placing `'X'` and `'O'`.
 * **Rules:** Each player can have at most **3 active marks** on the board at any time. Starting from a player's 4th move, their oldest mark is automatically removed (FIFO order) as the new mark is placed.
-* **Win Condition:** The first player to align 3 of their marks horizontally, vertically, or diagonally wins.
+* **Win/Draw Condition:** The first player to align 3 of their marks horizontally, vertically, or diagonally wins. Because the board can never fill up, a game with no winner ends in a draw after **100 moves** in total (`InfinityBoard::MAX_MOVES`).
+
+### 3. Obstacles Tic-Tac-Toe (#10)
+* **Board:** $6 \times 6$ grid where players alternate placing `'X'` and `'O'`.
+* **Rules:** After every round (both players have moved once), **2 random obstacles** (`'#'`) are dropped onto empty cells.
+* **Win/Draw Condition:** The first player to line up **4** of their marks horizontally, vertically, or diagonally wins. If the board fills with no line of 4, the game ends in a draw.
+
+### 4. Four-in-a-row (#2)
+* **Board:** $6$ rows $\times$ $7$ columns.
+* **Rules:** On a turn the player picks a column, and the piece falls to the lowest empty row of that column. A full column rejects the move.
+* **Win/Draw Condition:** The first player to line up **4** of their marks horizontally, vertically, or diagonally wins. If all 42 cells are filled with no line of 4, the game ends in a draw.
+
+### 5. SUS Game (#1)
+* **Board:** $3 \times 3$ grid where **Player S** places `'S'` and **Player U** places `'U'`.
+* **Rules:** Every completed `S-U-S` sequence (in a row, a column, or a diagonal) scores **1 point** for the player who placed the symbol that completed it.
+* **Win/Draw Condition:** The board is always played out to 9 moves; the higher score wins, and equal scores are a draw. The final score is printed by the console layer when the game ends.
 
 ## Project Structure
-* `BoardGame_Framework.h` — Core generic board game framework (unmodified).
+* `BoardGame_Framework.h` — Core generic board game framework (`Board`, `Player`, `RandomPlayer`, `UI`, `ConsoleUI`, `GameEngine`).
 * `Numerical_Game.h` / `Numerical_Game.cpp` — Board logic and console UI for Numerical Tic-Tac-Toe.
 * `Infinity_Game.h` / `Infinity_Game.cpp` — Board logic (using a FIFO queue) and console UI for Infinity Tic-Tac-Toe.
-* `main.cpp` — Unified console menu to select between games and player modes (Human vs. Human / Human vs. Random Computer).
-* `CMakeLists.txt` — CMake build configuration.
+* `Obstacles_Game.h` / `Obstacles_Game.cpp` — Board logic (random obstacles) and console UI for Obstacles Tic-Tac-Toe.
+* `FourInARow_Game.h` / `FourInARow_Game.cpp` — Board logic (gravity drops) and console UI for Four-in-a-row.
+* `SUS_Game.h` / `SUS_Game.cpp` — Board logic (sequence scoring) and console UI for the SUS Game.
+* `FiveByFive_Game.h` / `FiveByFive_Game.cpp` — An extra 5x5 game kept in the repository; it is **not** in the menu and **not** in the CMake target.
+* `main.cpp` — Unified console menu to select one of the five games and the player modes (Human vs. Human / Human vs. Random Computer).
+* `CMakeLists.txt` — CMake build configuration for the `CS213_A3_Team` executable.
 
 ## How to Build & Run
-1. Open the project folder in **CLion** (or any C++17+ compiler supporting CMake).
-2. Build and run the executable target (`main.cpp`).
-3. Choose a game from the menu (`1` for Numerical, `2` for Infinity, `0` to Exit).
+1. Open the project folder in **CLion** (or any C++20 compiler supporting CMake).
+2. Build and run the executable target `CS213_A3_Team`.
+3. Choose a game from the menu (`1` Numerical, `2` Infinity, `3` Obstacles, `4` Four-in-a-row, `5` SUS, `0` to Exit).

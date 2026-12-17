@@ -53,6 +53,12 @@ void play_sus() {
 
     bgf::GameEngine<char> game(board, players, ui);
     game.run();
+
+    // The score is board state; printing it is the console layer's job.
+    if (board->get_n_moves() == 9) {
+        ui->display_message("Final Score -> Player S: " + to_string(board->get_score_s()) +
+                            " | Player U: " + to_string(board->get_score_u()));
+    }
 }
 
 int main() {

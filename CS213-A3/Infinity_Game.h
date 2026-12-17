@@ -11,6 +11,10 @@
 class InfinityBoard : public bgf::Board<char> {
 private:
     static constexpr char BLANK = ' ';
+    // Neither player can ever be blocked (each keeps 3 marks on a 3x3 board and
+    // always has an empty cell), so a game with no winner could run forever.
+    // After this many total moves without a win the game is declared a draw.
+    static constexpr int MAX_MOVES = 100;
     std::queue<std::pair<int, int>> movesX;
     std::queue<std::pair<int, int>> movesO;
 

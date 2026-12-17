@@ -21,6 +21,10 @@ public:
     bool is_win(const bgf::Player<char>& player) const override;
     bool is_draw(const bgf::Player<char>& player) const override;
 
+    // Scores are read by the console layer, which owns all printing.
+    int get_score_s() const { return scoreS; }
+    int get_score_u() const { return scoreU; }
+
     std::unique_ptr<bgf::Board<char>> clone() const override;
     std::vector<bgf::Move<char>> get_valid_moves(char symbol) const override;
 };

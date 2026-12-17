@@ -46,7 +46,9 @@ bool InfinityBoard::is_win(const bgf::Player<char>& player) const {
 }
 
 bool InfinityBoard::is_draw(const bgf::Player<char>& player) const {
-    return false;
+    // The board can never fill up (at most 6 marks are on it), so the only
+    // way to end a game nobody has won is the move limit set in the header.
+    return n_moves >= MAX_MOVES && !is_win(player);
 }
 
 unique_ptr<bgf::Board<char>> InfinityBoard::clone() const {

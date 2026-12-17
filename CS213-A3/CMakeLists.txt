@@ -1,9 +1,9 @@
-cmake_minimum_required(VERSION 4.1)
-project(untitled25)
+cmake_minimum_required(VERSION 3.16)
+project(CS213_A3_Team)
 
 set(CMAKE_CXX_STANDARD 20)
 
-add_executable(untitled25 main.cpp
+add_executable(CS213_A3_Team main.cpp
         Numerical_Game.cpp
         Numerical_Game.h
         Infinity_Game.cpp

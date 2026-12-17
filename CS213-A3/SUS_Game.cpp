@@ -52,10 +52,6 @@ bool SUSBoard::update_board(const bgf::Move<char>& move) {
         else if (sym == 'U') scoreU += gained;
     }
 
-    if (n_moves == 9) {
-        cout << "\nFinal Score -> Player S: " << scoreS << " | Player U: " << scoreU << "\n";
-    }
-
     return true;
 }
 
