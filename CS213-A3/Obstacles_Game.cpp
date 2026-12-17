@@ -1,5 +1,6 @@
 #include "Obstacles_Game.h"
 #include <iostream>
+#include <cstdlib>
 #include <limits>
 
 using namespace std;
@@ -121,6 +122,109 @@ vector<bgf::Move<char>> ObstaclesBoard::get_valid_moves(char symbol) const {
     return moves;
 }
 
+// ---------------------------------------------------------------------------
+// Smart AI
+// ---------------------------------------------------------------------------
+namespace {
+
+constexpr char EMPTY_CELL = ' ';
+constexpr char BLOCK = '#';
+
+} // namespace
+
+bool ObstaclesAI::wins_at(const bgf::Board<char>& board, int r, int c, char symbol) const {
+    static const int dirs[4][2] = { {0,1}, {1,0}, {1,1}, {1,-1} };
+
+    for (const auto& d : dirs) {
+        for (int start = -3; start <= 0; ++start) {
+            int count = 0;
+            bool ok = true;
+            for (int k = 0; k < 4; ++k) {
+                int rr = r + (start + k) * d[0];
+                int cc = c + (start + k) * d[1];
+                if (rr == r && cc == c) { ++count; continue; }
+                if (!board.in_bounds(rr, cc) || board.get_cell(rr, cc) != symbol) { ok = false; break; }
+            }
+            if (ok && count == 1) return true;
+        }
+    }
+    return false;
+}
+
+int ObstaclesAI::score_cell(const bgf::Board<char>& board, int r, int c) const {
+    char me = this->symbol;
+    char opp = (me == 'X') ? 'O' : 'X';
+    static const int dirs[4][2] = { {0,1}, {1,0}, {1,1}, {1,-1} };
+
+    int score = 0;
+
+    for (const auto& d : dirs) {
+        for (int start = -3; start <= 0; ++start) {
+            int mine = 0, theirs = 0;
+            bool usable = true;
+            for (int k = 0; k < 4; ++k) {
+                int rr = r + (start + k) * d[0];
+                int cc = c + (start + k) * d[1];
+                if (!board.in_bounds(rr, cc)) { usable = false; break; }
+                if (rr == r && cc == c) continue;          // pretend my mark is there
+                char v = board.get_cell(rr, cc);
+                if (v == BLOCK) { usable = false; break; } // an obstacle kills the window
+                if (v == me) ++mine;
+                else if (v == opp) ++theirs;
+            }
+            if (!usable || (mine > 0 && theirs > 0)) continue;
+
+            if (theirs == 0) {
+                if (mine == 3) score += 500;   // this move makes four: win
+                else if (mine == 2) score += 45;
+                else if (mine == 1) score += 6;
+                else score += 2;
+            }
+            else if (mine == 0) {
+                if (theirs == 3) score += 400; // blocks their four
+                else if (theirs == 2) score += 40;
+                else if (theirs == 1) score += 4;
+            }
+        }
+    }
+
+    // Stay near the middle: central squares belong to more lines and are less
+    // exposed to being cut off by an obstacle on the edge.
+    const int mid = 2;
+    score += 4 - (std::abs(r - mid) + std::abs(c - mid));
+    return score;
+}
+
+std::optional<bgf::Move<char>> ObstaclesAI::choose_move() {
+    const bgf::Board<char>* board = this->get_board_ptr();
+    if (!board) return std::nullopt;
+
+    std::vector<bgf::Move<char>> moves = board->get_valid_moves(this->symbol);
+    if (moves.empty()) return std::nullopt;
+
+    char opp = (this->symbol == 'X') ? 'O' : 'X';
+
+    // 1. Win now if that is possible.
+    for (const auto& m : moves)
+        if (wins_at(*board, m.get_x(), m.get_y(), this->symbol)) return m;
+
+    // 2. Otherwise block a square where the opponent would win next turn.
+    for (const auto& m : moves)
+        if (wins_at(*board, m.get_x(), m.get_y(), opp)) return m;
+
+    // 3. Otherwise play the best positional square.
+    std::optional<bgf::Move<char>> best = moves.front();
+    int best_score = -1000000;
+    for (const auto& m : moves) {
+        int value = score_cell(*board, m.get_x(), m.get_y());
+        if (value > best_score) {
+            best_score = value;
+            best = m;
+        }
+    }
+    return best;
+}
+
 ObstaclesConsoleUI::ObstaclesConsoleUI()
     : bgf::ConsoleUI<char>(3) {
 }
@@ -130,7 +234,10 @@ array<shared_ptr<bgf::Player<char>>, 2> ObstaclesConsoleUI::setup_players() {
         string name = prompt_player_name(label);
         bgf::PlayerType type = prompt_player_type(label);
 
-        if (type == bgf::PlayerType::RANDOM || type == bgf::PlayerType::AI) {
+        if (type == bgf::PlayerType::AI) {
+            return make_shared<ObstaclesAI>(name, symbol);
+        }
+        if (type == bgf::PlayerType::RANDOM) {
             return make_shared<bgf::RandomPlayer<char>>(name, symbol);
         }
         return make_shared<bgf::Player<char>>(name, symbol, bgf::PlayerType::HUMAN);

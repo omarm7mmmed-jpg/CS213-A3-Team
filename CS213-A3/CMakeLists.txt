@@ -4,6 +4,7 @@ project(CS213_A3_Team)
 set(CMAKE_CXX_STANDARD 20)
 
 add_executable(CS213_A3_Team main.cpp
+        SmartAI.h
         Numerical_Game.cpp
         Numerical_Game.h
         Infinity_Game.cpp

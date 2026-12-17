@@ -1,5 +1,6 @@
 #include "Infinity_Game.h"
 #include <iostream>
+#include <algorithm>
 #include <limits>
 
 using namespace std;
@@ -67,6 +68,53 @@ vector<bgf::Move<char>> InfinityBoard::get_valid_moves(char symbol) const {
     return moves;
 }
 
+// ---------------------------------------------------------------------------
+// Smart AI
+// ---------------------------------------------------------------------------
+namespace {
+
+const int LINES[8][3][2] = {
+    {{0,0},{0,1},{0,2}}, {{1,0},{1,1},{1,2}}, {{2,0},{2,1},{2,2}},
+    {{0,0},{1,0},{2,0}}, {{0,1},{1,1},{2,1}}, {{0,2},{1,2},{2,2}},
+    {{0,0},{1,1},{2,2}}, {{0,2},{1,1},{2,0}}
+};
+
+} // namespace
+
+int InfinityAI::evaluate(const bgf::Board<char>& board, char me) const {
+    char opp = (me == 'X') ? 'O' : 'X';
+    int score = 0;
+
+    for (const auto& line : LINES) {
+        int mine = 0, theirs = 0;
+        for (const auto& cell : line) {
+            char v = board.get_cell(cell[0], cell[1]);
+            if (v == me) ++mine;
+            else if (v == opp) ++theirs;
+        }
+        if (mine > 0 && theirs > 0) continue;      // blocked line, worthless
+        if (mine == 2) score += 120;               // one move from winning
+        else if (mine == 1) score += 12;
+        if (theirs == 2) score -= 150;             // must be blocked
+        else if (theirs == 1) score -= 12;
+    }
+
+    // The centre belongs to four lines, so it is the most valuable square.
+    char centre = board.get_cell(1, 1);
+    if (centre == me) score += 20;
+    else if (centre == opp) score -= 20;
+
+    return score;
+}
+
+std::vector<bgf::Move<char>> InfinityAI::order_moves(std::vector<bgf::Move<char>> moves) const {
+    auto weight = [](int x, int y) { return (x == 1 && y == 1) ? 3 : ((x == 1 || y == 1) ? 2 : 1); };
+    std::stable_sort(moves.begin(), moves.end(), [&](const bgf::Move<char>& a, const bgf::Move<char>& b) {
+        return weight(a.get_x(), a.get_y()) > weight(b.get_x(), b.get_y());
+    });
+    return moves;
+}
+
 InfinityConsoleUI::InfinityConsoleUI()
     : bgf::ConsoleUI<char>(3) {
 }
@@ -76,7 +124,10 @@ array<shared_ptr<bgf::Player<char>>, 2> InfinityConsoleUI::setup_players() {
         string name = prompt_player_name(label);
         bgf::PlayerType type = prompt_player_type(label);
 
-        if (type == bgf::PlayerType::RANDOM || type == bgf::PlayerType::AI) {
+        if (type == bgf::PlayerType::AI) {
+            return make_shared<InfinityAI>(name, symbol);
+        }
+        if (type == bgf::PlayerType::RANDOM) {
             return make_shared<bgf::RandomPlayer<char>>(name, symbol);
         }
         return make_shared<bgf::Player<char>>(name, symbol, bgf::PlayerType::HUMAN);

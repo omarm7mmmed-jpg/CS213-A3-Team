@@ -1,5 +1,7 @@
 #include "FourInARow_Game.h"
 #include <iostream>
+#include <algorithm>
+#include <cstdlib>
 #include <limits>
 
 using namespace std;
@@ -93,6 +95,77 @@ vector<bgf::Move<char>> FourInARowBoard::get_valid_moves(char symbol) const {
     return moves;
 }
 
+// ---------------------------------------------------------------------------
+// Smart AI
+// ---------------------------------------------------------------------------
+namespace {
+
+// Every window of four cells is scored from `me`'s point of view. A window
+// that mixes both symbols is dead and worth nothing.
+int score_window(char a, char b, char c, char d, char me) {
+    char opp = (me == 'X') ? 'O' : 'X';
+    int mine = 0, theirs = 0;
+    for (char cell : {a, b, c, d}) {
+        if (cell == me) ++mine;
+        else if (cell == opp) ++theirs;
+    }
+    if (mine > 0 && theirs > 0) return 0;
+    if (mine == 4) return 100000;
+    if (theirs == 4) return -100000;
+    if (mine == 3) return 60;      // open three: one move from winning
+    if (theirs == 3) return -80;   // block theirs before my own plans
+    if (mine == 2) return 8;
+    if (theirs == 2) return -8;
+    return 0;
+}
+
+} // namespace
+
+int FourInARowAI::evaluate(const bgf::Board<char>& board, char me) const {
+    const int rows = board.get_rows();
+    const int cols = board.get_columns();
+    int score = 0;
+
+    for (int r = 0; r < rows; ++r) {
+        for (int c = 0; c + 3 < cols; ++c)
+            score += score_window(board.get_cell(r, c), board.get_cell(r, c + 1),
+                                  board.get_cell(r, c + 2), board.get_cell(r, c + 3), me);
+    }
+    for (int r = 0; r + 3 < rows; ++r) {
+        for (int c = 0; c < cols; ++c)
+            score += score_window(board.get_cell(r, c), board.get_cell(r + 1, c),
+                                  board.get_cell(r + 2, c), board.get_cell(r + 3, c), me);
+    }
+    for (int r = 0; r + 3 < rows; ++r) {
+        for (int c = 0; c + 3 < cols; ++c)
+            score += score_window(board.get_cell(r, c), board.get_cell(r + 1, c + 1),
+                                  board.get_cell(r + 2, c + 2), board.get_cell(r + 3, c + 3), me);
+    }
+    for (int r = 0; r + 3 < rows; ++r) {
+        for (int c = 3; c < cols; ++c)
+            score += score_window(board.get_cell(r, c), board.get_cell(r + 1, c - 1),
+                                  board.get_cell(r + 2, c - 2), board.get_cell(r + 3, c - 3), me);
+    }
+
+    // A piece in the middle column belongs to more windows, so prefer it.
+    static const int centre_bonus[7] = { 0, 1, 2, 3, 2, 1, 0 };
+    for (int r = 0; r < rows; ++r) {
+        for (int c = 0; c < cols && c < 7; ++c) {
+            if (board.get_cell(r, c) == me) score += centre_bonus[c];
+            else if (board.get_cell(r, c) != ' ') score -= centre_bonus[c];
+        }
+    }
+    return score;
+}
+
+std::vector<bgf::Move<char>> FourInARowAI::order_moves(std::vector<bgf::Move<char>> moves) const {
+    // Centre-first ordering: good moves are tried first, so alpha-beta prunes sooner.
+    std::stable_sort(moves.begin(), moves.end(), [](const bgf::Move<char>& a, const bgf::Move<char>& b) {
+        return std::abs(a.get_y() - 3) < std::abs(b.get_y() - 3);
+    });
+    return moves;
+}
+
 FourInARowConsoleUI::FourInARowConsoleUI()
     : bgf::ConsoleUI<char>(3) {
 }
@@ -102,7 +175,10 @@ array<shared_ptr<bgf::Player<char>>, 2> FourInARowConsoleUI::setup_players() {
         string name = prompt_player_name(label);
         bgf::PlayerType type = prompt_player_type(label);
 
-        if (type == bgf::PlayerType::RANDOM || type == bgf::PlayerType::AI) {
+        if (type == bgf::PlayerType::AI) {
+            return make_shared<FourInARowAI>(name, symbol);
+        }
+        if (type == bgf::PlayerType::RANDOM) {
             return make_shared<bgf::RandomPlayer<char>>(name, symbol);
         }
         return make_shared<bgf::Player<char>>(name, symbol, bgf::PlayerType::HUMAN);
